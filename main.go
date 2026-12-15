@@ -2,6 +2,7 @@ package main
 
 import (
 	"embed"
+	"io/fs"
 	"log"
 	"net/http"
 
@@ -18,11 +19,13 @@ type DesktopService struct{}
 func (*DesktopService) ProductName() string { return "libreshelf" }
 
 func main() {
+	site, err := fs.Sub(frontend, "frontend/dist")
+	if err != nil { log.Fatal(err) }
 	app := application.New(application.Options{
 		Name: "libreshelf",
 		Services: []application.Service{application.NewService(&DesktopService{})},
 		Assets: application.AssetOptions{
-			Handler: application.AssetFileServerFS(frontend),
+			Handler: application.AssetFileServerFS(site),
 			Middleware: shellCSP,
 		},
 	})

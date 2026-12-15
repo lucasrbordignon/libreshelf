@@ -43,8 +43,11 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           npm --prefix frontend test
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          npm --prefix frontend exec -- eslint .
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Push-Location frontend
+          npm exec -- eslint .
+          $eslintExit = $LASTEXITCODE
+          Pop-Location
+          if ($eslintExit) { exit $eslintExit }
           go vet ./...
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           go test ./...
