@@ -1,0 +1,16 @@
+version: '3'
+info:
+  companyName: libreshelf contributors
+  productName: libreshelf
+  productIdentifier: io.github.lucasrbordignon.libreshelf
+dev_mode:
+  root_path: .
+  ignore:
+    dir: [".git", "node_modules", "dist", "bin", "spikes"]
+  executes:
+    - cmd: task build
+      type: blocking
+    - cmd: task build:frontend --watch
+      type: background
+    - cmd: go run .
+      type: primary
