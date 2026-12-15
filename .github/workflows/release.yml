@@ -1,0 +1,13 @@
+# Disabled release draft. No tag or publish triggers are active.
+name: Release draft
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  release:
+    if: ${{ false }}
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "Draft only"
+# Future jobs will build native artifacts, smoke-test packages and publish SHA-256 sums.
+# Enable tag triggers and publishing only after the release workflow is approved.
