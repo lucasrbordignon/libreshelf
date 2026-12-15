@@ -2,6 +2,7 @@ package main
 
 import (
 	"embed"
+	"io/fs"
 	"log"
 	"os"
 
@@ -12,11 +13,13 @@ import (
 var assets embed.FS
 
 func main() {
+	site, err := fs.Sub(assets, "ui/dist")
+	if err != nil { log.Fatal(err) }
 	sessions := newSessions("../fixtures")
 	app := application.New(application.Options{
 		Name: "libreshelf native spike",
 		Assets: application.AssetOptions{
-			Handler: application.AssetFileServerFS(assets),
+			Handler: application.AssetFileServerFS(site),
 			Middleware: sessions.middleware,
 		},
 	})
