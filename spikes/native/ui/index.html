@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>libreshelf native spike</title></head>
+  <body>
+    <h1>libreshelf renderer probe</h1>
+    <label>Engine <select id="engine"><option>epub.js</option><option>foliate-js</option></select></label>
+    <label>Fixture <select id="fixture"><option>m0</option><option>inline</option><option>scripted</option><option>passive</option><option>traversal</option></select></label>
+    <button id="run">Run selected probe</button>
+    <pre id="evidence"></pre>
+    <div id="reader"></div>
+    <script type="module" src="/src/probe.js"></script>
+  </body>
+</html>

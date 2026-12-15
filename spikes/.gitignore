@@ -1,0 +1,10 @@
+/native/ui/dist/
+/native/ui/node_modules/
+/native/ui/vendor/
+/native/bin/
+/sqlite/go.sum
+/fixtures/inline.epub
+/fixtures/scripted.epub
+/fixtures/passive.epub
+/fixtures/traversal.epub
+/evidence/
