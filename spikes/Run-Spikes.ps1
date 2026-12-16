@@ -75,6 +75,7 @@ try {
                 Invoke-Step npm @('--prefix','ui','list','epubjs','--depth=0')
                 Invoke-Step npm @('--prefix','ui','run','build')
                 Invoke-Step go @('get',"github.com/wailsapp/wails/v3@$WailsVersion")
+                Invoke-Step go @('mod','tidy')
                 $binary = Join-Path (Get-Location) $(if ($IsWindows) { 'bin/spike.exe' } else { 'bin/spike' })
                 New-Item -ItemType Directory -Force (Split-Path -Parent $binary) | Out-Null
                 Invoke-Step go @('build','-o',$binary,'.')
