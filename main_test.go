@@ -14,8 +14,10 @@ func TestShellCSPAndBinding(t *testing.T) {
 	}))
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/", nil))
 	policy := response.Header().Get("Content-Security-Policy")
-	for _, directive := range []string{"default-src 'none'", "object-src 'none'", "frame-src 'none'"} {
-		if !strings.Contains(policy, directive) { t.Errorf("missing %s in %q", directive, policy) }
+	for _, directive := range []string{"default-src 'none'", "object-src 'none'", "frame-src 'self'", "form-action 'none'", "base-uri 'none'"} {
+		if !strings.Contains(policy, directive) {
+			t.Errorf("missing %s in %q", directive, policy)
+		}
 	}
 	if name := (&DesktopService{}).ProductName(); name != "libreshelf" {
 		t.Fatalf("unexpected desktop name %q", name)

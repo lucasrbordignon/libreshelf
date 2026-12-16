@@ -1,5 +1,6 @@
 import { Call } from "@wailsio/runtime";
 import { useEffect, useState } from "react";
+import { FormattedReader } from "./reader/FormattedReader";
 
 type LibraryBook = { id: string; title: string; authors: string };
 type ReadingChapter = { index: number; count: number; paragraphs: string[] };
@@ -10,6 +11,7 @@ export function App() {
   const [books, setBooks] = useState<LibraryBook[] | null>(null);
   const [libraryError, setLibraryError] = useState<string>();
   const [importing, setImporting] = useState(false);
+  const [selected, setSelected] = useState<LibraryBook>();
   const [reading, setReading] = useState<{
     book: LibraryBook;
     chapter: ReadingChapter;
@@ -111,12 +113,35 @@ export function App() {
           </button>
         </div>
         {libraryError && <p role="alert">{libraryError}</p>}
+        {selected && !reading && (
+          <article className="mt-6" aria-label="EPUB reader">
+            <div className="flex flex-wrap gap-4">
+              <button disabled={opening} onClick={() => setSelected(undefined)}>
+                Back to library
+              </button>
+              <button
+                disabled={opening}
+                onClick={() => readChapter(selected, -1)}
+              >
+                Text preview
+              </button>
+            </div>
+            <h3 className="my-4 text-xl font-bold">{selected.title}</h3>
+            <FormattedReader key={selected.id} bookId={selected.id} />
+          </article>
+        )}
         {reading && (
           <article
             className="mx-auto mt-6 max-w-[66ch]"
             aria-label="EPUB text preview"
           >
-            <button onClick={() => setReading(undefined)} disabled={opening}>
+            <button
+              onClick={() => {
+                setReading(undefined);
+                setSelected(undefined);
+              }}
+              disabled={opening}
+            >
               Back to library
             </button>
             <h3 className="mt-4 text-xl font-bold">{reading.book.title}</h3>
@@ -151,18 +176,15 @@ export function App() {
             </nav>
           </article>
         )}
-        {!reading && books?.length === 0 && (
+        {!selected && books?.length === 0 && (
           <p className="mt-4">Your library is empty.</p>
         )}
-        {!reading && !!books?.length && (
+        {!selected && !!books?.length && (
           <ul className="mt-4 divide-y">
             {books.map((book) => (
               <li key={book.id} className="py-3">
                 <h3 className="font-semibold">
-                  <button
-                    disabled={opening}
-                    onClick={() => readChapter(book, -1)}
-                  >
+                  <button disabled={opening} onClick={() => setSelected(book)}>
                     {book.title}
                   </button>
                 </h3>

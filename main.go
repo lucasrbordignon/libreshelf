@@ -60,8 +60,10 @@ func main() {
 		Services: []application.Service{application.NewService(&DesktopService{library: library})},
 		Windows:  application.WindowsOptions{WebviewUserDataPath: filepath.Join(dir, "webview2")},
 		Assets: application.AssetOptions{
-			Handler:    application.AssetFileServerFS(site),
-			Middleware: shellCSP,
+			Handler: application.AssetFileServerFS(site),
+			Middleware: func(next http.Handler) http.Handler {
+				return shellCSP(library.servePublication(next))
+			},
 		},
 	})
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
@@ -74,7 +76,7 @@ func main() {
 
 func shellCSP(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'unsafe-inline' blob:; font-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		next.ServeHTTP(w, r)
 	})

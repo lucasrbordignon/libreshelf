@@ -26,6 +26,8 @@ vi.mock("@wailsio/runtime", () => ({
   },
 }));
 
+vi.mock("./reader/FormattedReader", () => ({ FormattedReader: () => null }));
+
 test("exposes the desktop connection and theme controls", async () => {
   render(<App />);
   expect(screen.getByRole("heading", { name: "libreshelf" })).toBeTruthy();
@@ -46,6 +48,7 @@ test("shows the books returned by the desktop importer", async () => {
   fireEvent.click(
     await screen.findByRole("button", { name: "Libreshelf M0 fixture" }),
   );
+  fireEvent.click(screen.getByRole("button", { name: "Text preview" }));
   expect(await screen.findByText("Read between the lines.")).toBeTruthy();
   expect(screen.getByText("Text preview · Chapter 2 of 2")).toBeTruthy();
 });
