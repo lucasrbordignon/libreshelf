@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"embed"
 	"io/fs"
 	"log"
@@ -14,25 +15,59 @@ var frontend embed.FS
 
 const applicationID = "io.github.lucasrbordignon.libreshelf"
 
-type DesktopService struct{}
+type DesktopService struct{ library *library }
 
 func (*DesktopService) ProductName() string { return "libreshelf" }
 
+func (s *DesktopService) Books(ctx context.Context) ([]LibraryBook, error) {
+	return s.library.books(ctx)
+}
+
+func (s *DesktopService) ReadChapter(ctx context.Context, id string, index int) (ReadingChapter, error) {
+	return s.library.chapter(ctx, id, index)
+}
+
+func (s *DesktopService) ImportEPUB(ctx context.Context) ([]LibraryBook, error) {
+	path, err := application.Get().Dialog.OpenFile().AddFilter("EPUB", "*.epub").PromptForSingleSelection()
+	if err != nil {
+		return nil, err
+	}
+	if path != "" {
+		if err := s.library.importBook(ctx, path); err != nil {
+			return nil, err
+		}
+	}
+	return s.library.books(ctx)
+}
+
 func main() {
 	site, err := fs.Sub(frontend, "frontend/dist")
-	if err != nil { log.Fatal(err) }
+	if err != nil {
+		log.Fatal(err)
+	}
+	dir, err := dataDirectory()
+	if err != nil {
+		log.Fatal(err)
+	}
+	library, err := openLibrary(dir)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer library.db.Close()
 	app := application.New(application.Options{
-		Name: "libreshelf",
-		Services: []application.Service{application.NewService(&DesktopService{})},
+		Name:     "libreshelf",
+		Services: []application.Service{application.NewService(&DesktopService{library: library})},
 		Assets: application.AssetOptions{
-			Handler: application.AssetFileServerFS(site),
+			Handler:    application.AssetFileServerFS(site),
 			Middleware: shellCSP,
 		},
 	})
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title: "libreshelf", Width: 1160, Height: 780, URL: "/",
 	})
-	if err := app.Run(); err != nil { log.Fatal(err) }
+	if err := app.Run(); err != nil {
+		log.Fatal(err)
+	}
 }
 
 func shellCSP(next http.Handler) http.Handler {
