@@ -90,6 +90,7 @@ try {
                 $binary = Join-Path (Get-Location) $(if ($IsWindows) { 'bin/spike.exe' } else { 'bin/spike' })
                 New-Item -ItemType Directory -Force (Split-Path -Parent $binary) | Out-Null
                 Invoke-Step go @('build','-o',$binary,'.')
+                $passFailures = [System.Collections.Generic.List[string]]::new()
                 foreach ($pass in 1, 2) {
                     $env:LIBRESHELF_SPIKE_RESULT = Join-Path $evidence ("native-" + [guid]::NewGuid() + ".json")
                     $stdout = Join-Path $evidence "native-$pass.stdout.log"
@@ -116,6 +117,15 @@ try {
                         $runs = $raw | ConvertFrom-Json
                         $checks = @($runs | ForEach-Object { $_.evidence -split "\r?\n" } |
                             Where-Object { $_ } | ForEach-Object { $_ | ConvertFrom-Json })
+                        if ($pass -eq 2) {
+                            $epub = $runs | Where-Object { $_.engine -eq 'epub.js' -and $_.fixture -eq 'm0' }
+                            $anchors = $epub.evidence -split "\r?\n" | Where-Object { $_ } | ForEach-Object { $_ | ConvertFrom-Json }
+                            $restored = $anchors | Where-Object {
+                                $_.check -eq 'range CFI' -and $_.status -eq 'PASS' -and $_.detail.reusedSavedRange
+                            }
+                            if ($restored) { Write-Output 'PASS: restart reused the saved EPUB CFI.' }
+                            else { $passFailures.Add('Restart did not reuse the saved EPUB CFI.') }
+                        }
                         if (($checks | Where-Object status -eq FAIL) -or -not ($checks | Where-Object status -eq PASS)) {
                             throw "Native pass $pass reported failed or missing assertions."
                         }
@@ -134,17 +144,13 @@ try {
                                 }
                             }
                         }
-                        if ($pass -eq 2) {
-                            $epub = $runs | Where-Object { $_.engine -eq 'epub.js' -and $_.fixture -eq 'm0' }
-                            $anchors = $epub.evidence -split "\r?\n" | Where-Object { $_ } | ForEach-Object { $_ | ConvertFrom-Json }
-                            if (-not ($anchors | Where-Object { $_.check -eq 'range CFI' -and $_.detail.reusedSavedRange })) {
-                                throw 'Restart did not reuse the saved EPUB CFI.'
-                            }
-                        }
+                    } catch {
+                        $passFailures.Add($_.Exception.Message)
                     } finally {
                         if (-not $process.HasExited) { Stop-Process -Id $process.Id -ErrorAction SilentlyContinue }
                     }
                 }
+                if ($passFailures.Count -gt 0) { throw ($passFailures -join ' ') }
             } finally {
                 Remove-Item Env:LIBRESHELF_SPIKE_RESULT -ErrorAction SilentlyContinue
                 Remove-Item Env:VITE_ORIGINAL_FIXTURE_ONLY -ErrorAction SilentlyContinue
