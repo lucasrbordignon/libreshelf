@@ -2,6 +2,10 @@
 
 ## Node 24 and 26 frontend review
 
+### Local formatting and lint verification
+
+The bundled Node executable ran existing local copies of Prettier 3.8.1 and ESLint 9.39.2 directly. Prettier initially reported style differences in `App.tsx`, `App.test.tsx` and `styles.css`. After formatting those files, Prettier passed across `frontend/`. ESLint applied the project configuration using locally available copies of its dependencies and reported six files with zero diagnostics. These are standalone checks. The project's resolved dependency graph, typecheck, Vitest and Wails build still require the original lockfile and project installation.
+
 The contributor default remains Node 24 in `.nvmrc`. The frontend engine and Windows setup accept Node 24 or newer. Native CI covers Node 24 and 26 on each runner OS.
 
 The maintainer reported running installation, typecheck, lint and tests with Node `v26.13.1` and npm `11.20.0`. The message contained placeholders for the command outputs, so this run has no terminal results to verify. No npm command was executed in this session.

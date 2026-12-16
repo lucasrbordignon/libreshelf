@@ -10,8 +10,12 @@ vi.mock("@wailsio/runtime", () => ({
 test("exposes the desktop connection and theme controls", async () => {
   render(<App />);
   expect(screen.getByRole("heading", { name: "libreshelf" })).toBeTruthy();
-  fireEvent.change(screen.getByLabelText("Theme"), { target: { value: "dark" } });
+  fireEvent.change(screen.getByLabelText("Theme"), {
+    target: { value: "dark" },
+  });
   expect(screen.getByRole("main").getAttribute("data-theme")).toBe("dark");
-  fireEvent.click(screen.getByRole("button", { name: "Check desktop connection" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Check desktop connection" }),
+  );
   expect(await screen.findByText("Desktop connection available")).toBeTruthy();
 });
