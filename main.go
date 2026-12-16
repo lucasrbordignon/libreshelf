@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"log"
 	"net/http"
+	"path/filepath"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -57,6 +58,7 @@ func main() {
 	app := application.New(application.Options{
 		Name:     "libreshelf",
 		Services: []application.Service{application.NewService(&DesktopService{library: library})},
+		Windows:  application.WindowsOptions{WebviewUserDataPath: filepath.Join(dir, "webview2")},
 		Assets: application.AssetOptions{
 			Handler:    application.AssetFileServerFS(site),
 			Middleware: shellCSP,
