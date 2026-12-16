@@ -18,6 +18,10 @@ on:
         description: Full reviewed upstream Foliate Git commit SHA
         required: true
         type: string
+      original_fixture_only:
+        description: Run only the original EPUB fixture
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -34,6 +38,7 @@ jobs:
       SPIKE_NODE: ${{ inputs.node_version }}
       SPIKE_WAILS: ${{ inputs.wails_version }}
       FOLIATE_COMMIT: ${{ inputs.foliate_commit }}
+      ORIGINAL_FIXTURE_ONLY: ${{ inputs.original_fixture_only }}
     steps:
       - uses: actions/checkout@v4
       - name: Start evidence directory
@@ -73,7 +78,7 @@ jobs:
         if: always() && steps.go.outcome == 'success' && steps.node.outcome == 'success'
         shell: pwsh
         run: |
-          ./spikes/Run-Spikes.ps1 -WailsVersion $env:SPIKE_WAILS -FoliateCommit $env:FOLIATE_COMMIT *>&1 |
+          ./spikes/Run-Spikes.ps1 -WailsVersion $env:SPIKE_WAILS -FoliateCommit $env:FOLIATE_COMMIT -OriginalFixtureOnly:($env:ORIGINAL_FIXTURE_ONLY -eq 'true') *>&1 |
             Tee-Object spikes/evidence/commands.log
       - name: Add job result to summary
         if: always()
