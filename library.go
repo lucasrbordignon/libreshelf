@@ -25,9 +25,13 @@ const maxImportBytes = 64 << 20
 var libraryMigrations embed.FS
 
 type LibraryBook struct {
-	ID      string `json:"id"`
-	Title   string `json:"title"`
-	Authors string `json:"authors"`
+	ID         string `json:"id"`
+	Title      string `json:"title"`
+	Authors    string `json:"authors"`
+	Size       int64  `json:"size"`
+	Progress   int    `json:"progress"`
+	Started    bool   `json:"started"`
+	LastReadAt int64  `json:"lastReadAt"`
 }
 
 type library struct{ db *sql.DB }
@@ -58,7 +62,9 @@ func openLibrary(dir string) (*library, error) {
 }
 
 func (l *library) books(ctx context.Context) ([]LibraryBook, error) {
-	rows, err := l.db.QueryContext(ctx, `SELECT id, title, authors FROM library_books ORDER BY title COLLATE NOCASE, id`)
+	rows, err := l.db.QueryContext(ctx, `SELECT id, title, authors, length(publication), reading_percent,
+		formatted_position <> '' OR last_chapter > 0 OR last_read_at > 0, last_read_at
+		FROM library_books ORDER BY title COLLATE NOCASE, id`)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +72,7 @@ func (l *library) books(ctx context.Context) ([]LibraryBook, error) {
 	books := []LibraryBook{}
 	for rows.Next() {
 		var book LibraryBook
-		if err := rows.Scan(&book.ID, &book.Title, &book.Authors); err != nil {
+		if err := rows.Scan(&book.ID, &book.Title, &book.Authors, &book.Size, &book.Progress, &book.Started, &book.LastReadAt); err != nil {
 			return nil, err
 		}
 		books = append(books, book)

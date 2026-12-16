@@ -13,7 +13,10 @@ tasks:
   build:
     deps: [build:frontend]
     cmds:
-      - go build -o bin/ .
+      - cmd: go build -ldflags="-H windowsgui" -o bin/ .
+        platforms: [windows]
+      - cmd: go build -o bin/ .
+        platforms: [linux, darwin]
   test:
     deps: [build:frontend]
     cmds:

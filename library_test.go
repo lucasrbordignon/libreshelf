@@ -37,7 +37,7 @@ func TestLibraryReopensAtSavedChapter(t *testing.T) {
 		t.Fatalf("stored EPUB differs from the import, status = %d, err = %v", response.Code, err)
 	}
 	position := "epubcfi(/6/4!/4/2/1:0)"
-	if err := (&DesktopService{library: l}).SaveReadingPosition(ctx, books[0].ID, position); err != nil {
+	if err := (&DesktopService{library: l}).SaveReadingPosition(ctx, books[0].ID, position, 50); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := l.chapter(ctx, books[0].ID, 1); err != nil {
@@ -53,6 +53,10 @@ func TestLibraryReopensAtSavedChapter(t *testing.T) {
 	defer reopened.db.Close()
 	if saved, err := (&DesktopService{library: reopened}).ReadingPosition(ctx, books[0].ID); err != nil || saved != position {
 		t.Fatalf("formatted position = %q, err = %v", saved, err)
+	}
+	books, err = reopened.books(ctx)
+	if err != nil || len(books) != 1 || books[0].Progress != 50 || !books[0].Started || books[0].Size != int64(len(original)) {
+		t.Fatalf("saved library state = %+v, err = %v", books, err)
 	}
 	chapter, err := reopened.chapter(ctx, books[0].ID, -1)
 	if err != nil || chapter.Index != 1 || chapter.Count != 2 || len(chapter.Paragraphs) != 1 || chapter.Paragraphs[0] != "Read between the lines." {

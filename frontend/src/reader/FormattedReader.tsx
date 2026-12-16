@@ -40,32 +40,68 @@ function chapterLinks(items: ChapterLink[]): ChapterLink[] {
   return items.flatMap((item) => [item, ...chapterLinks(item.subitems ?? [])]);
 }
 
-export function FormattedReader({ bookId }: { bookId: string }) {
+type ReaderProps = {
+  bookId: string;
+  title: string;
+  theme: string;
+  opening: boolean;
+  onBack: () => void;
+  onText: () => void;
+};
+
+export function FormattedReader({
+  bookId,
+  title,
+  theme,
+  opening,
+  onBack,
+  onText,
+}: ReaderProps) {
   const host = useRef<HTMLDivElement>(null);
   const currentRendition = useRef<Rendition | null>(null);
+  const saves = useRef(Promise.resolve());
   const [links, setLinks] = useState<ChapterLink[]>([]);
   const [location, setLocation] = useState<Location>();
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string>();
+  const [contentsOpen, setContentsOpen] = useState(true);
+  const [textSize, setTextSize] = useState(20);
+  const [progress, setProgress] = useState<number>();
 
   useEffect(() => {
     const viewer = host.current;
     if (!viewer) return;
     const controller = new AbortController();
     const book = epub({ replacements: "blobUrl" });
-    let writes = Promise.resolve();
+    let sectionCount = 0;
 
     function relocated(next: Location) {
       if (controller.signal.aborted) return;
       setLocation(next);
       const position = next.start?.cfi;
       if (!position) return;
-      writes = writes
+      const page = next.start.displayed;
+      const sectionProgress = page?.total ? (page.page - 1) / page.total : 0;
+      const percent = next.atEnd
+        ? 100
+        : Math.min(
+            99,
+            Math.max(
+              0,
+              Math.round(
+                (100 * (next.start.index + sectionProgress)) /
+                  Math.max(1, sectionCount),
+              ),
+            ),
+          );
+      setProgress(percent);
+      saves.current = saves.current
         .then(async () => {
           await Call.ByName(
             "main.DesktopService.SaveReadingPosition",
             bookId,
             position,
+            percent,
           );
         })
         .catch(() => {
@@ -89,6 +125,9 @@ export function FormattedReader({ bookId }: { bookId: string }) {
         await book.ready;
         if (controller.signal.aborted) return;
         book.spine.hooks.content.register(sanitizeChapter);
+        book.spine.each(() => {
+          sectionCount++;
+        });
         const rendition = book.renderTo(container, {
           width: "100%",
           height: "100%",
@@ -128,6 +167,30 @@ export function FormattedReader({ bookId }: { bookId: string }) {
     };
   }, [bookId]);
 
+  useEffect(() => {
+    const viewer = host.current;
+    const rendition = currentRendition.current;
+    if (!viewer || !rendition || !ready) return;
+    const palette = getComputedStyle(viewer);
+    rendition.themes.override(
+      "color",
+      palette.getPropertyValue("--text").trim(),
+      true,
+    );
+    rendition.themes.override(
+      "background-color",
+      palette.getPropertyValue("--background").trim(),
+      true,
+    );
+    rendition.themes.fontSize(textSize + "px");
+  }, [ready, theme, textSize]);
+
+  useEffect(() => {
+    const viewer = host.current;
+    if (ready && viewer)
+      currentRendition.current?.resize(viewer.clientWidth, viewer.clientHeight);
+  }, [ready, contentsOpen]);
+
   async function navigate(action: (rendition: Rendition) => Promise<void>) {
     if (!currentRendition.current) return;
     try {
@@ -144,50 +207,108 @@ export function FormattedReader({ bookId }: { bookId: string }) {
 
   return (
     <div>
-      {error && <p role="alert">{error}</p>}
-      {!ready && !error && <p role="status">Opening EPUB…</p>}
-      {ready && links.length > 0 && (
-        <label>
-          Contents{" "}
-          <select
-            value={activeLink?.href ?? ""}
-            onChange={(event) => {
-              const href = event.target.value;
-              if (href) void navigate((rendition) => rendition.display(href));
-            }}
-          >
-            <option value="" disabled>
-              Choose a chapter
-            </option>
-            {links.map(({ href, label }, index) => (
-              <option key={index} value={href}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+      <div className="reader-bar">
+        <button
+          disabled={opening}
+          onClick={() => void saves.current.then(onBack)}
+        >
+          Back to library
+        </button>
+        <button
+          disabled={!links.length}
+          aria-controls="reader-contents"
+          aria-expanded={contentsOpen && links.length > 0}
+          onClick={() => setContentsOpen(!contentsOpen)}
+        >
+          Contents
+        </button>
+        {error && (
+          <button disabled={opening} onClick={onText}>
+            Text preview
+          </button>
+        )}
+        <span className="reader-progress">
+          {progress === undefined ? "" : progress + "%"}
+        </span>
+        <details
+          className="type-settings"
+          onKeyDown={(event) => {
+            if (event.key !== "Escape" || !event.currentTarget.open) return;
+            event.currentTarget.open = false;
+            event.currentTarget.querySelector("summary")?.focus();
+          }}
+        >
+          <summary aria-label="Typography">Aa</summary>
+          <div className="type-panel">
+            <label htmlFor="reader-size">Text size</label>
+            <input
+              id="reader-size"
+              type="range"
+              min={16}
+              max={32}
+              value={textSize}
+              onChange={(event) => setTextSize(Number(event.target.value))}
+            />
+          </div>
+        </details>
+      </div>
       <div
-        ref={host}
-        className="my-4 h-[65vh] min-h-72"
-        aria-label="Formatted EPUB"
-      />
-      {ready && (
-        <nav className="flex justify-between" aria-label="Pages">
-          <button
-            disabled={!location || location.atStart}
-            onClick={() => void navigate((rendition) => rendition.prev())}
-          >
-            Previous page
-          </button>
-          <button
-            disabled={!location || location.atEnd}
-            onClick={() => void navigate((rendition) => rendition.next())}
-          >
-            Next page
-          </button>
-        </nav>
-      )}
+        className={
+          contentsOpen && links.length
+            ? "reader-layout"
+            : "reader-layout contents-closed"
+        }
+      >
+        <aside
+          id="reader-contents"
+          className="sidebar"
+          hidden={!contentsOpen || !links.length}
+        >
+          <nav aria-label="Table of contents">
+            {links.map(({ href, label }, index) => (
+              <button
+                key={index}
+                className="contents-link"
+                aria-current={
+                  href === activeLink?.href ? "location" : undefined
+                }
+                onClick={() =>
+                  void navigate((rendition) => rendition.display(href))
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+        </aside>
+        <div className="reading">
+          <h1 className="reading-kicker">{title}</h1>
+          {error && <p role="alert">{error}</p>}
+          {!ready && !error && <p role="status">Opening EPUB…</p>}
+          <div
+            ref={host}
+            className="reader-host"
+            style={{ maxWidth: "min(100%, " + textSize * 37 + "px)" }}
+            aria-label="Formatted EPUB"
+          />
+          {ready && (
+            <nav className="page-turns" aria-label="Pages">
+              <button
+                disabled={!location || location.atStart}
+                onClick={() => void navigate((rendition) => rendition.prev())}
+              >
+                Previous page
+              </button>
+              <button
+                disabled={!location || location.atEnd}
+                onClick={() => void navigate((rendition) => rendition.next())}
+              >
+                Next page
+              </button>
+            </nav>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

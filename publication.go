@@ -17,11 +17,14 @@ func (s *DesktopService) ReadingPosition(ctx context.Context, id string) (string
 	return position, err
 }
 
-func (s *DesktopService) SaveReadingPosition(ctx context.Context, id, position string) error {
+func (s *DesktopService) SaveReadingPosition(ctx context.Context, id, position string, percent int) error {
 	if len(position) > 4096 || !strings.HasPrefix(position, "epubcfi(") || !strings.HasSuffix(position, ")") {
 		return errors.New("invalid EPUB reading position")
 	}
-	result, err := s.library.db.ExecContext(ctx, `UPDATE library_books SET formatted_position = ? WHERE id = ?`, position, id)
+	if percent < 0 || percent > 100 {
+		return errors.New("invalid reading progress")
+	}
+	result, err := s.library.db.ExecContext(ctx, `UPDATE library_books SET formatted_position = ?, reading_percent = ?, last_read_at = ? WHERE id = ?`, position, percent, time.Now().UnixMilli(), id)
 	if err != nil {
 		return err
 	}

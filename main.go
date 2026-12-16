@@ -14,6 +14,9 @@ import (
 //go:embed all:frontend/dist
 var frontend embed.FS
 
+//go:embed frontend/public/libreshelf-logo.png
+var appIcon []byte
+
 const applicationID = "io.github.lucasrbordignon.libreshelf"
 
 type DesktopService struct{ library *library }
@@ -57,6 +60,7 @@ func main() {
 	defer library.db.Close()
 	app := application.New(application.Options{
 		Name:     "libreshelf",
+		Icon:     appIcon,
 		Services: []application.Service{application.NewService(&DesktopService{library: library})},
 		Windows:  application.WindowsOptions{WebviewUserDataPath: filepath.Join(dir, "webview2")},
 		Assets: application.AssetOptions{

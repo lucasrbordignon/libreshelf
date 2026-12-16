@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <!-- Keep UpgradeCode stable. Assign a new ProductCode and increment ProductVersion for each published upgrade. -->
+  <Product Id="$(var.ProductCode)" Name="LibreShelf" Language="1033" Version="$(var.ProductVersion)" Manufacturer="LibreShelf contributors" UpgradeCode="0AD3D02D-4E48-4CC5-8E97-9595CD883086">
+    <Package InstallerVersion="500" Platform="x64" Compressed="yes" InstallScope="perUser" />
+    <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer LibreShelf Preview is already installed. Use the newest installer." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Icon Id="LibreShelfIcon.ico" SourceFile="$(var.IconFile)" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPPRODUCTICON" Value="LibreShelfIcon.ico" />
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="LocalPrograms" Name="Programs">
+          <Directory Id="INSTALLFOLDER" Name="LibreShelf">
+            <Component Id="ApplicationFiles" Guid="B7833033-E7E7-4E32-9506-21714DE02D15" Win64="yes">
+              <File Id="LibreShelfExecutable" Source="$(var.AppFile)" Name="libreshelf.exe" />
+              <File Id="PackageLicense" Source="$(var.LicenseFile)" Name="LICENSE" />
+              <File Id="PackageNotice" Source="$(var.NoticeFile)" Name="NOTICE" />
+              <RemoveFolder Id="RemoveApplicationFolder" On="uninstall" />
+              <RegistryValue Root="HKCU" Key="Software\LibreShelf\Preview" Name="InstallFolder" Value="[INSTALLFOLDER]" Type="string" KeyPath="yes" />
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="LibreShelfMenu" Name="LibreShelf">
+          <Component Id="StartMenuEntry" Guid="9E04BFC9-78EB-498D-A4A3-2BCA1F5335F1" Win64="yes">
+            <Shortcut Id="LibreShelfShortcut" Name="LibreShelf Preview" Target="[#LibreShelfExecutable]" WorkingDirectory="INSTALLFOLDER" Icon="LibreShelfIcon.ico" IconIndex="0" />
+            <RemoveFolder Id="RemoveMenuFolder" On="uninstall" />
+            <RegistryValue Root="HKCU" Key="Software\LibreShelf\Preview" Name="StartMenuShortcut" Value="1" Type="integer" KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+    </Directory>
+    <Feature Id="Application" Title="LibreShelf" Level="1">
+      <ComponentRef Id="ApplicationFiles" />
+      <ComponentRef Id="StartMenuEntry" />
+    </Feature>
+  </Product>
+</Wix>

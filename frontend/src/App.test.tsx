@@ -18,7 +18,15 @@ vi.mock("@wailsio/runtime", () => ({
       }
       if (method.endsWith(".ImportEPUB")) {
         return Promise.resolve([
-          { id: "m0", title: "Libreshelf M0 fixture", authors: "" },
+          {
+            id: "m0",
+            title: "Libreshelf M0 fixture",
+            authors: "Mara Vale",
+            size: 1536,
+            progress: 35,
+            started: true,
+            lastReadAt: 1,
+          },
         ]);
       }
       return Promise.resolve("libreshelf");
@@ -26,25 +34,39 @@ vi.mock("@wailsio/runtime", () => ({
   },
 }));
 
-vi.mock("./reader/FormattedReader", () => ({ FormattedReader: () => null }));
+vi.mock("./reader/FormattedReader", () => ({
+  FormattedReader: ({ onText }: { onText: () => void }) => (
+    <button onClick={onText}>Text preview</button>
+  ),
+}));
 
-test("exposes the desktop connection and theme controls", async () => {
+test("exposes the library layout and theme controls", async () => {
   render(<App />);
-  expect(screen.getByRole("heading", { name: "libreshelf" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Your library" })).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Theme"), {
     target: { value: "dark" },
   });
-  expect(screen.getByRole("main").getAttribute("data-theme")).toBe("dark");
-  fireEvent.click(
-    screen.getByRole("button", { name: "Check desktop connection" }),
-  );
-  expect(await screen.findByText("Desktop connection available")).toBeTruthy();
+  expect(
+    screen
+      .getByRole("main")
+      .closest("[data-theme]")
+      ?.getAttribute("data-theme"),
+  ).toBe("dark");
+  expect(await screen.findByText("Your library is empty.")).toBeTruthy();
 });
 
 test("shows the books returned by the desktop importer", async () => {
   render(<App />);
   expect(await screen.findByText("Your library is empty.")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Import EPUB" }));
+  fireEvent.click(screen.getByRole("button", { name: "Import" }));
+  expect(await screen.findByRole("button", { name: "Resume" })).toBeTruthy();
+  fireEvent.change(screen.getByRole("searchbox"), {
+    target: { value: "unrelated" },
+  });
+  expect(screen.getByText("No books match this search.")).toBeTruthy();
+  fireEvent.change(screen.getByRole("searchbox"), {
+    target: { value: "mara" },
+  });
   fireEvent.click(
     await screen.findByRole("button", { name: "Libreshelf M0 fixture" }),
   );

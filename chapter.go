@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"strings"
+	"time"
 
 	"github.com/lucasrbordignon/go-epub"
 )
@@ -60,7 +61,7 @@ func (l *library) chapter(ctx context.Context, id string, index int) (ReadingCha
 	if err != nil {
 		return result, err
 	}
-	if _, err := l.db.ExecContext(ctx, `UPDATE library_books SET last_chapter = ? WHERE id = ?`, index, id); err != nil {
+	if _, err := l.db.ExecContext(ctx, `UPDATE library_books SET last_chapter = ?, last_read_at = ? WHERE id = ?`, index, time.Now().UnixMilli(), id); err != nil {
 		return result, err
 	}
 	return ReadingChapter{Index: index, Count: len(chapters), Paragraphs: paragraphs}, nil
