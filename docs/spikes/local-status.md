@@ -1,5 +1,11 @@
 # Local preparation status
 
+## Follow-up on Windows
+
+The original fixture passed relative CSS and inline phrase search with epub.js and Foliate in WebView2 after setting a writable profile directory. On a second process launch with the same profile, epub.js also resolved the saved CFI. The search result CFI was checked against the exact phrase spanning the inline emphasis.
+
+The follow-up used Windows 11 build 26300, WebView2 `159.0.4402.55`, Wails `v3.1.0` and Go `1.27.5`. The same changes still need a native run on macOS and Ubuntu.
+
 ## GitHub Actions validation
 
 The [desktop build and test matrix](https://github.com/lucasrbordignon/libreshelf/actions/runs/49809246072) passed on Windows, macOS and Ubuntu 24.04 with Node 24 and 26. The [go-epub CI](https://github.com/lucasrbordignon/go-epub/actions/runs/49809242545) passed.
