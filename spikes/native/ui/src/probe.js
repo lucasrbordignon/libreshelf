@@ -35,6 +35,38 @@ function phraseRange(doc) {
   return range;
 }
 
+function searchSection(section, query) {
+  if (!query.trim()) return [];
+  const doc = section.document;
+  const body = doc.querySelector("body");
+  if (!body) return [];
+
+  const walker = doc.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  let length = 0;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.length) continue;
+    nodes.push({ node, offset: length });
+    length += node.length;
+  }
+
+  const text = nodes.map(({ node }) => node.data).join("");
+  const pattern = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
+  const results = [];
+  let start = 0;
+  let end = 0;
+  for (const match of text.matchAll(pattern)) {
+    const last = match.index + match[0].length - 1;
+    while (nodes[start + 1]?.offset <= match.index) start++;
+    while (nodes[end + 1]?.offset <= last) end++;
+    const range = doc.createRange();
+    range.setStart(nodes[start].node, match.index - nodes[start].offset);
+    range.setEnd(nodes[end].node, last + 1 - nodes[end].offset);
+    results.push({ cfi: section.cfiFromRange(range), excerpt: range.toString() });
+  }
+  return results;
+}
+
 async function createEpubJs(root) {
   const bookRoot = new URL(root, location.href);
   const book = epub(bookRoot.href, { openAs: "directory" });
@@ -69,7 +101,7 @@ async function createEpubJs(root) {
       const results = [];
       for (const section of book.spine.spineItems) {
         await section.load(book.load.bind(book));
-        results.push(...section.search(query));
+        results.push(...searchSection(section, query));
       }
       return results;
     },
@@ -155,8 +187,13 @@ async function run(engine, fixture) {
     return ratio;
   });
   await check("search crosses em", async () => {
-    const hits = await reader.search("Read between the");
+    const query = "Read between the";
+    const hits = await reader.search(query);
     assert(hits.length > 0, "phrase search did not cross inline markup");
+    if (engine === "epub.js") {
+      const match = await reader.resolve(hits[0].cfi);
+      assert(match?.toString() === query, "search result did not resolve to the matching phrase");
+    }
     return hits.length;
   });
   await check("range CFI", async () => {
