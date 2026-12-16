@@ -38,7 +38,8 @@ func (store *sessionStore) middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		if !strings.HasPrefix(r.URL.Path, "/probe/") {
-			w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; frame-src 'self' blob:; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'")
+			// Foliate loads stylesheets from the sanitized archive through blob URLs.
+			w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'unsafe-inline' blob:; connect-src 'self' blob:; frame-src 'self' blob:; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'")
 			next.ServeHTTP(w, r)
 			return
 		}

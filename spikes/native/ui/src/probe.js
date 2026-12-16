@@ -36,8 +36,20 @@ function phraseRange(doc) {
 }
 
 async function createEpubJs(root) {
-  const book = epub(new URL(root, location.href).href, { openAs: "directory" });
+  const bookRoot = new URL(root, location.href);
+  const book = epub(bookRoot.href, { openAs: "directory" });
   await book.ready;
+  // The iframe's CSP blocks the <base> element injected by epub.js.
+  book.spine.hooks.content.register((doc, section) => {
+    for (const link of doc.querySelectorAll('link[rel="stylesheet"][href]')) {
+      const stylesheet = new URL(link.getAttribute("href"), section.url);
+      if (stylesheet.origin === bookRoot.origin && stylesheet.pathname.startsWith(bookRoot.pathname)) {
+        link.setAttribute("href", stylesheet.href);
+      } else {
+        link.remove();
+      }
+    }
+  });
   const rendition = book.renderTo(host, {
     width: 780,
     height: 450,
@@ -139,7 +151,7 @@ async function run(engine, fixture) {
     const p = doc.getElementById("passage");
     const style = doc.defaultView.getComputedStyle(p);
     const ratio = parseFloat(style.lineHeight) / parseFloat(style.fontSize);
-    assert(Math.abs(ratio - 1.5) < 0.05, "relative stylesheet line height was not applied");
+    assert(Math.abs(ratio - 1.5) < 0.05, `expected line-height ratio 1.5, got ${style.lineHeight} / ${style.fontSize}`);
     return ratio;
   });
   await check("search crosses em", async () => {
