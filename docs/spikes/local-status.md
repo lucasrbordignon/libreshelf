@@ -13,7 +13,7 @@ In the [original EPUB smoke test](https://github.com/lucasrbordignon/libreshelf/
 | Phrase spanning inline emphasis | Passed with Foliate. Failed with epub.js | No browser evidence |
 | CFI after resize and typography changes | Passed with both renderers | No browser evidence |
 
-WebKitGTK stopped on Ubuntu after `bwrap` failed to set up its UID map. The first run stopped before the restart check on Windows and macOS because other assertions failed. Native binding isolation and network measurements have no result from this run.
+WebKitGTK stopped on Ubuntu after `bwrap` failed to set up its UID map. A [second run](https://github.com/lucasrbordignon/libreshelf/actions/runs/49810411355) confirmed that epub.js restored the saved CFI after restarting on Windows and macOS. The overall renderer checks still failed. Native binding isolation and network measurements remain unverified.
 
 ## Initial preparation
 
