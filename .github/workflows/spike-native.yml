@@ -1,0 +1,95 @@
+name: Native technical spikes
+on:
+  workflow_dispatch:
+    inputs:
+      go_version:
+        description: Go version verified by executable output
+        required: true
+        type: string
+      node_version:
+        description: Node version verified by executable output
+        required: true
+        type: string
+      wails_version:
+        description: Wails v3 version verified by executable output
+        required: true
+        type: string
+      foliate_commit:
+        description: Full reviewed upstream Foliate Git commit SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  spike:
+    if: github.ref == 'refs/heads/spike/m0-native'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    env:
+      GOWORK: 'off'
+      SPIKE_GO: ${{ inputs.go_version }}
+      SPIKE_NODE: ${{ inputs.node_version }}
+      SPIKE_WAILS: ${{ inputs.wails_version }}
+      FOLIATE_COMMIT: ${{ inputs.foliate_commit }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start evidence directory
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force spikes/evidence | Out-Null
+          "Runner: $env:RUNNER_OS | $env:ImageOS | $env:ImageVersion" | Tee-Object spikes/evidence/runner.log
+          switch ($env:RUNNER_OS) {
+            Windows { cmd.exe /c ver | Tee-Object -Append spikes/evidence/runner.log }
+            macOS { sw_vers | Tee-Object -Append spikes/evidence/runner.log }
+            Linux { cat /etc/os-release | Tee-Object -Append spikes/evidence/runner.log }
+          }
+      - name: Set up Go
+        id: go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ inputs.go_version }}
+          cache: false
+      - name: Set up Node
+        id: node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+      - name: Install Linux native dependencies
+        id: linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -o pipefail
+          {
+            sudo apt-get update &&
+            sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev build-essential pkg-config xvfb xauth &&
+            cat /etc/os-release &&
+            pkg-config --modversion gtk4 webkitgtk-6.0
+          } 2>&1 | tee spikes/evidence/linux.log
+      - name: Record toolchain and run spike harness
+        if: always() && steps.go.outcome == 'success' && steps.node.outcome == 'success'
+        shell: pwsh
+        run: |
+          ./spikes/Run-Spikes.ps1 -WailsVersion $env:SPIKE_WAILS -FoliateCommit $env:FOLIATE_COMMIT *>&1 |
+            Tee-Object spikes/evidence/commands.log
+      - name: Add job result to summary
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path spikes/evidence/summary.md) {
+            Get-Content spikes/evidence/summary.md | Add-Content $env:GITHUB_STEP_SUMMARY
+          } else {
+            "| Runner | M0-022 to M0-028 |" | Add-Content $env:GITHUB_STEP_SUMMARY
+            "|---|---|" | Add-Content $env:GITHUB_STEP_SUMMARY
+            "| $env:RUNNER_OS | NOT TESTED — tool setup or harness did not start |" | Add-Content $env:GITHUB_STEP_SUMMARY
+          }
+      - name: Upload raw evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-spike-${{ matrix.os }}
+          path: spikes/evidence/
+          if-no-files-found: error
