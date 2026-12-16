@@ -137,6 +137,11 @@ export function FormattedReader({ bookId }: { bookId: string }) {
     }
   }
 
+  const currentHref = location?.start.href;
+  const activeLink =
+    links.find(({ href }) => href === currentHref) ??
+    links.find(({ href }) => href.split("#", 1)[0] === currentHref);
+
   return (
     <div>
       {error && <p role="alert">{error}</p>}
@@ -145,11 +150,7 @@ export function FormattedReader({ bookId }: { bookId: string }) {
         <label>
           Contents{" "}
           <select
-            value={
-              links.some(({ href }) => href === location?.start.href)
-                ? location?.start.href
-                : ""
-            }
+            value={activeLink?.href ?? ""}
             onChange={(event) => {
               const href = event.target.value;
               if (href) void navigate((rendition) => rendition.display(href));
