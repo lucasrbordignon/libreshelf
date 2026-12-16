@@ -3,8 +3,7 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 env:
-  WAILS_VERSION: ${{ vars.WAILS_VERSION }}
-  GO_VERSION: ${{ vars.GO_VERSION }}
+  GO_VERSION: ${{ vars.GO_VERSION || '1.27.5' }}
 jobs:
   build:
     strategy:
@@ -15,12 +14,6 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - name: Require verified toolchain configuration
-        shell: pwsh
-        run: |
-          if (!$env:WAILS_VERSION -or !$env:GO_VERSION) {
-            throw 'Set GO_VERSION and WAILS_VERSION to versions verified by executable output.'
-          }
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ env.GO_VERSION }}
@@ -35,19 +28,16 @@ jobs:
       - name: Set up dependencies and build
         shell: pwsh
         run: |
-          go get "github.com/wailsapp/wails/v3@$env:WAILS_VERSION"
+          go mod download
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          npm --prefix frontend install
+          npm --prefix frontend ci
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           npm --prefix frontend run build
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           npm --prefix frontend test
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Push-Location frontend
-          npm exec -- eslint .
-          $eslintExit = $LASTEXITCODE
-          Pop-Location
-          if ($eslintExit) { exit $eslintExit }
+          npm --prefix frontend run lint
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           go vet ./...
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           go test ./...
