@@ -7,11 +7,12 @@ main {
   --text: #202821;
   --accent: #405b49;
   --focus: #30563e;
-  --border: #899089;
+  --border: #838b83;
   background: var(--background);
   color: var(--text);
   font-family: Inter, sans-serif;
 }
+/* Derived Dark palette. Provisional until the source palettes are sampled. */
 main[data-theme="dark"] {
   --background: #181e1b;
   --surface: #212b24;
