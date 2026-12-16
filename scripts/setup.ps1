@@ -18,9 +18,28 @@ function Add-SessionPath([string]$Directory) {
     }
 }
 
-if ($NodeBin) { Add-SessionPath $NodeBin }
+if ($NodeBin) {
+    $NodeBin = (Resolve-Path -LiteralPath $NodeBin).Path
+    if (-not (Test-Path -LiteralPath (Join-Path $NodeBin 'node.exe') -PathType Leaf)) {
+        throw "No node.exe in -NodeBin: $NodeBin"
+    }
+    $npmInNodeBin = @('npm.cmd', 'npm.exe') | ForEach-Object { Join-Path $NodeBin $_ } |
+        Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+    if (-not $npmInNodeBin) {
+        throw "No npm.cmd or npm.exe alongside node.exe in -NodeBin: $NodeBin"
+    }
+    Add-SessionPath $NodeBin
+}
 elseif (Test-Path -LiteralPath "$env:ProgramFiles\nodejs\node.exe") {
     Add-SessionPath "$env:ProgramFiles\nodejs"
+}
+
+$nodeRange = (Get-Content -LiteralPath (Join-Path $PSScriptRoot '../frontend/package.json') -Raw | ConvertFrom-Json).engines.node
+if ($nodeRange -notmatch '^>=(\d+)$') { throw "Unsupported Node engine constraint: $nodeRange" }
+$minimumNodeMajor = [int]$Matches[1]
+$nodeVersion = if (Get-Command node -ErrorAction SilentlyContinue) { node --version }
+if ($nodeVersion -notmatch '^v(\d+)\.' -or [int]$Matches[1] -lt $minimumNodeMajor) {
+    throw "Activate Node $minimumNodeMajor or newer with npm, or pass -NodeBin pointing to its bin directory. Reported: $nodeVersion"
 }
 
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
@@ -38,7 +57,8 @@ if (-not (Get-Command task -ErrorAction SilentlyContinue)) {
 Invoke-Checked git @('--version')
 Invoke-Checked go @('version')
 Invoke-Checked node @('--version')
-Invoke-Checked npm @('--version')
+if ($NodeBin) { Invoke-Checked $npmInNodeBin @('--version') }
+else { Invoke-Checked npm @('--version') }
 foreach ($tool in 'git','go','node','npm') { Invoke-Checked where.exe @($tool) }
 
 $goBin = go env GOBIN
