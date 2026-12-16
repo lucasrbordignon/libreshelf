@@ -1,34 +1,10 @@
 @import "tailwindcss";
+@import "./theme.css";
 
-/* Provisional colors until the source mockups can be sampled. */
 main {
-  --background: #f9faf8;
-  --surface: #edf1eb;
-  --text: #202821;
-  --accent: #405b49;
-  --focus: #30563e;
-  --border: #838b83;
   background: var(--background);
   color: var(--text);
   font-family: Inter, sans-serif;
-}
-/* Derived Dark palette. Provisional until the source palettes are sampled. */
-main[data-theme="dark"] {
-  --background: #181e1b;
-  --surface: #212b24;
-  --text: #e9eee8;
-  --accent: #a4c4ae;
-  --focus: #b2d1bb;
-  --border: #899d8e;
-  color-scheme: dark;
-}
-main[data-theme="sepia"] {
-  --background: #f4ebd9;
-  --surface: #e9dfc9;
-  --text: #342b20;
-  --accent: #455d48;
-  --focus: #405941;
-  --border: #827360;
 }
 aside {
   background: var(--surface);

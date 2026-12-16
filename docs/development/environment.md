@@ -2,6 +2,16 @@
 
 ## Node 24 and 26 frontend review
 
+### Original mockup proposal and lockfile follow-up
+
+| Check | Status | Observation |
+|---|---|---|
+| Mockup interactions | PASS | Chrome automation verified the three themes, search, library and reader navigation, contents toggle, text sizing, focus restoration and the 390 px layout. |
+| Screenshot samples | PASS | The extraction script returned 21 exact RGB samples across Light, derived Dark and Sepia. |
+| Theme contrast | PASS | The CSS token check passed all 36 role-specific AA checks. Standalone browser mockup coverage and token contrast are distinct from desktop accessibility testing. |
+| npm and package lock | BLOCKED | `curl.exe -I --max-time 8` could not resolve either `registry.npmjs.org` or `nodejs.org`. The only npm on PATH was the inactive nvm shim and the checkout lacks a lockfile. |
+| Project typecheck, Vitest and Wails build | NOT TESTED | No project installation was available. |
+
 ### Local formatting and lint verification
 
 The bundled Node executable ran existing local copies of Prettier 3.8.1 and ESLint 9.39.2 directly. Prettier initially reported style differences in `App.tsx`, `App.test.tsx` and `styles.css`. After formatting those files, Prettier passed across `frontend/`. ESLint applied the project configuration using locally available copies of its dependencies and reported six files with zero diagnostics. These are standalone checks. The project's resolved dependency graph, typecheck, Vitest and Wails build still require the original lockfile and project installation.
