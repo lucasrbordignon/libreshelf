@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>libreshelf design preview</title>
+    <link rel="stylesheet" href="../../../frontend/src/theme.css" />
+    <link rel="stylesheet" href="mockup.css" />
+    <script src="mockup.js" defer></script>
+  </head>
+  <body>
+    <header class="toolbar">
+      <strong class="wordmark">libreshelf</strong>
+      <label for="theme">Theme</label>
+      <select id="theme">
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+        <option value="sepia">Sepia</option>
+      </select>
+    </header>
+
+    <div id="library-view" class="layout">
+      <aside class="sidebar" aria-label="Library navigation">
+        <nav>
+          <a href="#library-title" aria-current="page">Library</a>
+          <a href="#continue-title">Continue reading</a>
+        </nav>
+        <footer>
+          <strong>Offline · Local Only</strong>
+          <span>4 books · 9.2 MB</span>
+        </footer>
+      </aside>
+
+      <main class="library" aria-labelledby="library-title">
+        <div class="library-heading">
+          <h1 id="library-title">Your library</h1>
+          <div class="library-actions">
+            <input
+              id="search"
+              type="search"
+              aria-label="Search books"
+              placeholder="Search books"
+            />
+            <button id="import" class="primary" type="button">Import</button>
+            <input id="file" type="file" accept=".epub" hidden />
+          </div>
+        </div>
+        <p id="import-status" class="muted" role="status" hidden></p>
+
+        <section class="continue" aria-labelledby="continue-title">
+          <div class="cover orchard small" aria-hidden="true">
+            <span>The Quiet<br />Orchard</span>
+          </div>
+          <div>
+            <h2 id="continue-title">Continue reading</h2>
+            <h3>The Quiet Orchard</h3>
+            <p class="muted">Mara Vale · Chapter 3</p>
+            <progress
+              value="38"
+              max="100"
+              aria-label="The Quiet Orchard reading progress"
+            >
+              38%
+            </progress>
+          </div>
+          <button id="open-reader" class="primary" type="button">Resume</button>
+        </section>
+
+        <section aria-labelledby="books-title">
+          <h2 id="books-title">All books</h2>
+          <p id="empty" class="muted" role="status" hidden>
+            No books match this search.
+          </p>
+          <div id="book-list" class="book-list">
+            <article>
+              <div class="cover orchard" aria-hidden="true">
+                <span>The Quiet<br />Orchard</span>
+              </div>
+              <h3>The Quiet Orchard</h3>
+              <p>Mara Vale</p>
+              <progress
+                value="38"
+                max="100"
+                aria-label="The Quiet Orchard reading progress"
+              >
+                38%
+              </progress>
+              <p>Reading · 38%</p>
+            </article>
+            <article>
+              <div class="cover weather" aria-hidden="true">
+                <span>A Map<br />of Weather</span>
+              </div>
+              <h3>A Map of Weather</h3>
+              <p>Ellis Hart</p>
+              <progress
+                value="0"
+                max="100"
+                aria-label="A Map of Weather reading progress"
+              >
+                0%
+              </progress>
+              <p>New</p>
+            </article>
+            <article>
+              <div class="cover rivers" aria-hidden="true">
+                <span>Small<br />Rivers</span>
+              </div>
+              <h3>Small Rivers</h3>
+              <p>Inez Rowe</p>
+              <progress
+                value="100"
+                max="100"
+                aria-label="Small Rivers reading progress"
+              >
+                100%
+              </progress>
+              <p>Completed</p>
+            </article>
+            <article>
+              <div class="cover lantern" aria-hidden="true">
+                <span>Lanterns<br />in Winter</span>
+              </div>
+              <h3>Lanterns in Winter</h3>
+              <p>Nia Moss</p>
+              <progress
+                value="0"
+                max="100"
+                aria-label="Lanterns in Winter reading progress"
+              >
+                0%
+              </progress>
+              <p>New</p>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="reader-view" hidden>
+      <div class="reader-bar">
+        <button id="back-library" type="button">Back to library</button>
+        <button
+          id="toggle-contents"
+          type="button"
+          aria-controls="contents"
+          aria-expanded="true"
+        >
+          Contents
+        </button>
+        <span class="reader-progress" aria-label="Reading progress 38 percent"
+          >38%</span
+        >
+        <details class="type-settings">
+          <summary aria-label="Typography">Aa</summary>
+          <label for="type-size">Text size</label>
+          <input id="type-size" type="range" min="16" max="28" value="20" />
+        </details>
+      </div>
+      <div class="reader-layout">
+        <aside id="contents" class="sidebar">
+          <nav aria-label="Table of contents">
+            <a href="#chapter" aria-current="location">Chapter 3 · The gate</a>
+            <a href="#the-letter">The letter</a>
+          </nav>
+        </aside>
+        <main class="reading" aria-labelledby="chapter">
+          <div class="chapter">
+            <p class="muted">The Quiet Orchard</p>
+            <h1 id="chapter" tabindex="-1">The gate</h1>
+            <p>
+              By dawn, the rain had stopped. Elin found the orchard gate open,
+              its latch dark with water. Fallen pears marked the path where the
+              grass had worn thin, their skins bright against the damp stones.
+            </p>
+            <p>
+              She paused beside the old wall. From there she could see the
+              kitchen window and the lamp her sister always left burning. It was
+              the first morning in weeks when she felt she had time to walk the
+              long way home.
+            </p>
+            <h2 id="the-letter">The letter</h2>
+            <p>
+              Inside her coat was the letter she had carried all winter. The
+              fold had nearly split. She sat on the ledge and began again from
+              the first line.
+            </p>
+          </div>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

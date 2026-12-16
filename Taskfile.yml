@@ -1,0 +1,30 @@
+version: '3'
+tasks:
+  setup:
+    cmds:
+      - npm --prefix frontend install
+  dev:
+    deps: [build:frontend]
+    cmds:
+      - wails3 dev -config build/config.yml
+  build:frontend:
+    cmds:
+      - npm --prefix frontend run build
+  build:
+    deps: [build:frontend]
+    cmds:
+      - go build -o bin/ .
+  test:
+    deps: [build:frontend]
+    cmds:
+      - go test ./...
+      - npm --prefix frontend test
+  lint:
+    deps: [build:frontend]
+    cmds:
+      - golangci-lint run
+      - npm --prefix frontend run lint
+  format:
+    cmds:
+      - go fmt ./...
+      - npm --prefix frontend run format

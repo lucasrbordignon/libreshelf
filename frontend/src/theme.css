@@ -1,0 +1,36 @@
+[data-theme="light"] {
+  --background: #f8f7f3;
+  --surface: #eeeee7;
+  --text: #232a24;
+  --muted: #4d5b51;
+  --accent: #385748;
+  --on-accent: #fbf9f4;
+  --focus: #315d4a;
+  --border: #798679;
+  color-scheme: light;
+}
+
+/* Dark preserves the green hue family of Light with lighter foregrounds. */
+[data-theme="dark"] {
+  --background: #171d19;
+  --surface: #222c25;
+  --text: #eaf0e8;
+  --muted: #aebdb0;
+  --accent: #aacbb4;
+  --on-accent: #172b20;
+  --focus: #bcddc6;
+  --border: #7b8d80;
+  color-scheme: dark;
+}
+
+[data-theme="sepia"] {
+  --background: #f5ecd9;
+  --surface: #ebe0c9;
+  --text: #382d22;
+  --muted: #625341;
+  --accent: #475b43;
+  --on-accent: #faf2e2;
+  --focus: #455b42;
+  --border: #83725b;
+  color-scheme: light;
+}
