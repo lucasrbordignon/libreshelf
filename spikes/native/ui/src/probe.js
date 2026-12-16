@@ -184,8 +184,11 @@ document.querySelector("#run").addEventListener("click", async () => {
 
 if (new URLSearchParams(location.search).has("auto")) {
   const result = [];
+  const fixtures = import.meta.env.VITE_ORIGINAL_FIXTURE_ONLY === "true"
+    ? ["m0"]
+    : ["m0", "scripted", "passive", "traversal"];
   for (const engine of ["epub.js", "foliate-js"]) {
-    for (const fixture of ["m0", "scripted", "passive", "traversal"]) {
+    for (const fixture of fixtures) {
       try { await run(engine, fixture); }
       catch (error) { record("probe execution", "FAIL", String(error)); }
       result.push({ engine, fixture, evidence: evidence.textContent });

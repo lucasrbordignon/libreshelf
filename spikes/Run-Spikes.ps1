@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$WailsVersion,
-    [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}$')][string]$FoliateCommit
+    [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}$')][string]$FoliateCommit,
+    [switch]$OriginalFixtureOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -50,7 +51,15 @@ try {
         finally { Pop-Location }
     }
     Record-Check 'M0-024 Fixture' {
-        & (Join-Path $PSScriptRoot 'fixtures/New-Variants.ps1')
+        if ($OriginalFixtureOnly) {
+            $fixture = Join-Path $PSScriptRoot 'fixtures/m0.epub'
+            $expected = 'A295B107A5A252D771EC5F349A8A8539905F2F4BC2C5C9571BD264A1FB3CB0E3'
+            if ((Get-FileHash -LiteralPath $fixture -Algorithm SHA256).Hash -ne $expected) {
+                throw 'Original fixture SHA-256 changed.'
+            }
+        } else {
+            & (Join-Path $PSScriptRoot 'fixtures/New-Variants.ps1')
+        }
     }
     Record-Check 'M0-025 Asset unit assertions' {
         Push-Location (Join-Path $PSScriptRoot 'native')
@@ -73,6 +82,8 @@ try {
                 Write-Output "Foliate commit: $actualCommit"
                 Invoke-Step npm @('--prefix','ui','install')
                 Invoke-Step npm @('--prefix','ui','list','epubjs','--depth=0')
+                $env:VITE_ORIGINAL_FIXTURE_ONLY = $OriginalFixtureOnly.ToString().ToLowerInvariant()
+                $fixtures = if ($OriginalFixtureOnly) { @('m0') } else { @('m0','scripted','passive','traversal') }
                 Invoke-Step npm @('--prefix','ui','run','build')
                 Invoke-Step go @('get',"github.com/wailsapp/wails/v3@$WailsVersion")
                 Invoke-Step go @('mod','tidy')
@@ -109,7 +120,7 @@ try {
                             throw "Native pass $pass reported failed or missing assertions."
                         }
                         foreach ($engine in 'epub.js','foliate-js') {
-                            foreach ($fixture in 'm0','scripted','passive','traversal') {
+                            foreach ($fixture in $fixtures) {
                                 $entry = $runs | Where-Object { $_.engine -eq $engine -and $_.fixture -eq $fixture }
                                 $expected = if ($fixture -eq 'traversal') { 'unsafe archive rejected' } else {
                                     @('manifest boundary','TOC fragment','relative CSS','search crosses em','range CFI','revoked session')
@@ -136,6 +147,7 @@ try {
                 }
             } finally {
                 Remove-Item Env:LIBRESHELF_SPIKE_RESULT -ErrorAction SilentlyContinue
+                Remove-Item Env:VITE_ORIGINAL_FIXTURE_ONLY -ErrorAction SilentlyContinue
                 Pop-Location
             }
         }
